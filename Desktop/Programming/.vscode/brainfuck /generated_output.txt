@@ -1,0 +1,9 @@
+tape[ptr]++;
+tape[ptr]++;
+tape[ptr]++;
+ptr++;
+tape[ptr]++;
+tape[ptr]++;
+cout << static_cast<char>(tape[ptr]);
+ptr--;
+tape[ptr]--;
