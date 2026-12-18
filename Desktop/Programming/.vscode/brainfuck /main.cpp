@@ -100,10 +100,25 @@ int main() {
 
     string generatedCode;
 
+       
     for (int i = 0; i < program.length(); i++) {
-        char instruction = program[i];
+
+    char instruction = program[i];
+
+    if (instruction == '[') {
+        
+
+        generatedCode += "while (tape[ptr] != 0) {\n";
+    }
+    else if (instruction == ']') {
+        generatedCode += "}\n";
+    }
+    else {
         generateInstructions(instruction, generatedCode);
     }
+}
+
+    
 
     cout << generatedCode;
 
