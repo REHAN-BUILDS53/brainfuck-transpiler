@@ -1,4 +1,5 @@
 
+
 #include <iostream>
 #include <string>
 #include <fstream>
@@ -8,7 +9,44 @@
 
 using namespace std;
 
+// Matches opening and closing brackets using a stack
+bool buildJumpMap(const string& program, vector<int>& jumpMap) {
+
+    stack<int> st;
+    jumpMap.assign(program.length(), -1);
+
+    for (int i = 0; i < program.length(); i++) {
+        char instruction = program[i];
+
+        if (instruction == '[') {
+            st.push(i);
+        }
+        else if (instruction == ']') {
+
+            if (st.empty()) {
+                return false;
+            }
+            else {
+                int openingIndex = st.top();
+                st.pop();
+
+                jumpMap[openingIndex] = i;
+                jumpMap[i] = openingIndex;
+            }
+        }
+    }
+
+    // Check if any opening brackets are left unmatched
+    if (!st.empty()) {
+        return false;
+    }
+
+    return true;
+}
+
+// Converts basic Brainfuck instructions into C++ code
 void generateInstructions(char ch, string& output) {
+
     switch (ch) {
         case '+':
             output += "tape[ptr]++;\n";
@@ -40,6 +78,7 @@ void generateInstructions(char ch, string& output) {
 }
 
 int main() {
+
     ifstream file("program.bf");
 
     if (!file.is_open()) {
@@ -51,6 +90,14 @@ int main() {
     buffer << file.rdbuf();
 
     string program = buffer.str();
+
+    vector<int> jumpMap;
+
+    if (!buildJumpMap(program, jumpMap)) {
+        cerr << "Error: Unmatched Brainfuck brackets\n";
+        return 1;
+    }
+
     string generatedCode;
 
     for (int i = 0; i < program.length(); i++) {
