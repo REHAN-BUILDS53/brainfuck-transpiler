@@ -100,6 +100,14 @@ int main() {
 
     string generatedCode;
 
+    generatedCode += "#include <iostream>\n";
+    generatedCode += "#include <vector>\n";
+    generatedCode += "using namespace std;\n\n";
+    generatedCode += "int main() {\n";
+    generatedCode += "vector<unsigned char> tape(30000, 0);\n";
+    generatedCode += "int ptr =0 ;\n";
+       
+
        
     for (int i = 0; i < program.length(); i++) {
 
@@ -118,7 +126,8 @@ int main() {
     }
 }
 
-    
+    generatedCode += "return 0;\n";
+    generatedCode += "}\n";
 
     cout << generatedCode;
 
