@@ -128,9 +128,23 @@ int main() {
 
     generatedCode += "return 0;\n";
     generatedCode += "}\n";
+ofstream outputFile("generated.cpp");
 
-    cout << generatedCode;
+if (!outputFile.is_open()) {
+    cerr << "Could not create generated.cpp\n";
+    return 1;
+}
 
+outputFile << generatedCode;
+
+if (!outputFile.good()) {
+    cerr << "Error writing generated code!\n";
+    return 1;
+}
+
+outputFile.close();
+
+cout << "Generated file created successfully!\n";
     file.close();
 
     return 0;
