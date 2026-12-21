@@ -1,5 +1,4 @@
 
-
 #include <iostream>
 #include <string>
 #include <fstream>
@@ -9,44 +8,40 @@
 
 using namespace std;
 
-// Matches opening and closing brackets using a stack
+// Validate brackets and build matching positions
 bool buildJumpMap(const string& program, vector<int>& jumpMap) {
-
-    stack<int> st;
+    stack<int> brackets;
     jumpMap.assign(program.length(), -1);
 
-    for (int i = 0; i < program.length(); i++) {
-        char instruction = program[i];
-
-        if (instruction == '[') {
-            st.push(i);
+    for (int i = 0; i < (int)program.length(); i++) {
+        if (program[i] == '[') {
+            brackets.push(i);
         }
-        else if (instruction == ']') {
-
-            if (st.empty()) {
+        else if (program[i] == ']') {
+            if (brackets.empty()) {
+                cerr << "Error: Unmatched closing bracket at position " << i << '\n';
                 return false;
             }
-            else {
-                int openingIndex = st.top();
-                st.pop();
 
-                jumpMap[openingIndex] = i;
-                jumpMap[i] = openingIndex;
-            }
+            int opening = brackets.top();
+            brackets.pop();
+
+            jumpMap[opening] = i;
+            jumpMap[i] = opening;
         }
     }
 
-    // Check if any opening brackets are left unmatched
-    if (!st.empty()) {
+    if (!brackets.empty()) {
+        cerr << "Error: Unmatched opening bracket at position "
+             << brackets.top() << '\n';
         return false;
     }
 
     return true;
 }
 
-// Converts basic Brainfuck instructions into C++ code
+// Generate C++ instructions for Brainfuck commands
 void generateInstructions(char ch, string& output) {
-
     switch (ch) {
         case '+':
             output += "tape[ptr]++;\n";
@@ -57,10 +52,12 @@ void generateInstructions(char ch, string& output) {
             break;
 
         case '>':
+            output += "if (ptr >= 29999) return 1;\n";
             output += "ptr++;\n";
             break;
 
         case '<':
+            output += "if (ptr <= 0) return 1;\n";
             output += "ptr--;\n";
             break;
 
@@ -69,7 +66,10 @@ void generateInstructions(char ch, string& output) {
             break;
 
         case ',':
-            output += "tape[ptr] = cin.get();\n";
+            output += "{\n";
+            output += "int input = cin.get();\n";
+            output += "tape[ptr] = (input == EOF ? 0 : input);\n";
+            output += "}\n";
             break;
 
         default:
@@ -77,24 +77,35 @@ void generateInstructions(char ch, string& output) {
     }
 }
 
-int main() {
+int main(int argc, char* argv[]) {
 
-    ifstream file("program.bf");
+    if (argc != 2) {
+        cerr << "Usage: ./transpiler <input_file.bf>\n";
+        return 1;
+    }
+
+    ifstream file(argv[1]);
 
     if (!file.is_open()) {
-        cerr << "Error: Could not open file\n";
+        cerr << "Error: Could not open input file: "
+             << argv[1] << '\n';
         return 1;
     }
 
     stringstream buffer;
     buffer << file.rdbuf();
 
+    if (file.bad()) {
+        cerr << "Error reading input file\n";
+        return 1;
+    }
+
     string program = buffer.str();
+    file.close();
 
     vector<int> jumpMap;
 
     if (!buildJumpMap(program, jumpMap)) {
-        cerr << "Error: Unmatched Brainfuck brackets\n";
         return 1;
     }
 
@@ -103,49 +114,46 @@ int main() {
     generatedCode += "#include <iostream>\n";
     generatedCode += "#include <vector>\n";
     generatedCode += "using namespace std;\n\n";
+
     generatedCode += "int main() {\n";
     generatedCode += "vector<unsigned char> tape(30000, 0);\n";
-    generatedCode += "int ptr =0 ;\n";
-       
+    generatedCode += "int ptr = 0;\n";
 
-       
-    for (int i = 0; i < program.length(); i++) {
+    for (int i = 0; i < (int)program.length(); i++) {
 
-    char instruction = program[i];
+        char ch = program[i];
 
-    if (instruction == '[') {
-        
-
-        generatedCode += "while (tape[ptr] != 0) {\n";
+        if (ch == '[') {
+            generatedCode += "while (tape[ptr] != 0) {\n";
+        }
+        else if (ch == ']') {
+            generatedCode += "}\n";
+        }
+        else {
+            generateInstructions(ch, generatedCode);
+        }
     }
-    else if (instruction == ']') {
-        generatedCode += "}\n";
-    }
-    else {
-        generateInstructions(instruction, generatedCode);
-    }
-}
 
     generatedCode += "return 0;\n";
     generatedCode += "}\n";
-ofstream outputFile("generated.cpp");
 
-if (!outputFile.is_open()) {
-    cerr << "Could not create generated.cpp\n";
-    return 1;
-}
+    ofstream outputFile("generated.cpp");
 
-outputFile << generatedCode;
+    if (!outputFile.is_open()) {
+        cerr << "Error: Could not create generated.cpp\n";
+        return 1;
+    }
 
-if (!outputFile.good()) {
-    cerr << "Error writing generated code!\n";
-    return 1;
-}
+    outputFile << generatedCode;
+    outputFile.close();
 
-outputFile.close();
+    if (!outputFile) {
+        cerr << "Error writing generated.cpp\n";
+        return 1;
+    }
 
-cout << "Generated file created successfully!\n";
-    file.close();
+    cout << "Generated file created successfully!\n";
 
     return 0;
 }
+

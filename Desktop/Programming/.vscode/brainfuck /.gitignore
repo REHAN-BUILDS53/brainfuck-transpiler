@@ -1,4 +1,4 @@
 transpiler
 *.o
-program.bf
+
 generated_output.txt
